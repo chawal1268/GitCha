@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitCha - Code Hosting para África</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        github: {
+                            bg: '#0d1117',
+                            border: '#30363d',
+                            hover: '#161b22',
+                            text: '#c9d1d9',
+                            muted: '#8b949e',
+                            green: '#238636',
+                            greenHover: '#2ea043'
+                        },
+                        mpesa: {
+                            red: '#e3000f',
+                            green: '#00a859'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0d1117; color: #c9d1d9; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0d1117; }
+        ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #8b949e; }
+    </style>
+</head>
+<body class="antialiased">
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const Icons = {
+            Cat: () => (
+                <svg viewBox="0 0 24 24" fill="currentColor" className="w-8 h-8 text-github-green">
+                    <path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.014-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12c0-5.523-4.477-10-10-10z"/>
+                </svg>
+            ),
+            Folder: () => <svg className="w-5 h-5 text-blue-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg>,
+            File: () => <svg className="w-5 h-5 text-github-muted mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>,
+            Code: () => <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>,
+            Plus: () => <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+        };
+
+        const initialData = [
+            { id: 1, name: 'gitcha-web', description: 'O código fonte do próprio GitCha.', isPublic: true, updatedAt: 'Agora mesmo', files: [{name: 'index.html', type: 'file', content: '<h1>Ola Mundo</h1>'}, {name: 'src', type: 'folder', content: ''}] }
+        ];
+
+        function App() {
+            const [view, setView] = useState('landing');
+            const [user, setUser] = useState(null);
+            const [repos, setRepos] = useState([]);
+            const [currentRepo, setCurrentRepo] = useState(null);
+            
+            useEffect(() => {
+                const savedRepos = localStorage.getItem('gitcha_repos');
+                if (savedRepos) {
+                    setRepos(JSON.parse(savedRepos));
+                } else {
+                    setRepos(initialData);
+                    localStorage.setItem('gitcha_repos', JSON.stringify(initialData));
+                }
+            }, []);
+
+            const saveRepos = (newRepos) => {
+                setRepos(newRepos);
+                localStorage.setItem('gitcha_repos', JSON.stringify(newRepos));
+            };
+
+            const handleLogin = () => {
+                setUser({ name: 'DevMocambicano', username: 'devmz' });
+                setView('dashboard');
+            };
+
+            const handleLogout = () => {
+                setUser(null);
+                setView('landing');
+            };
+
+            const createRepo = (e) => {
+                e.preventDefault();
+                const form = e.target;
+                const name = form.repoName.value;
+                const desc = form.repoDesc.value;
+                if(!name) return;
+
+                const newRepo = {
+                    id: Date.now(),
+                    name: name,
+                    description: desc,
+                    isPublic: true,
+                    updatedAt: 'Agora mesmo',
+                    files: [{name: 'README.md', type: 'file', content: '# ' + name + '\n\n' + desc}]
+                };
+
+                saveRepos([newRepo, ...repos]);
+                form.reset();
+            };
+
+            const addFile = (repoId, fileName, content) => {
+                const updatedRepos = repos.map(r => {
+                    if(r.id === repoId) {
+                        return { ...r, files: [...r.files, { name: fileName, type: 'file', content: content }], updatedAt: 'Agora mesmo' };
+                    }
+                    return r;
+                });
+                saveRepos(updatedRepos);
+                setCurrentRepo(updatedRepos.find(r => r.id === repoId));
+            };
+
+            const Navbar = () => (
+                <nav className="flex items-center justify-between p-4 bg-github-hover border-b border-github-border">
+                    <div className="flex items-center gap-3 cursor-pointer" onClick={() => user ? setView('dashboard') : setView('landing')}>
+                        <Icons.Cat />
+                        <span className="font-bold text-xl tracking-tight text-white">GitCha</span>
+                    </div>
+                    <div>
+                        {user ? (
+                            <div className="flex items-center gap-4">
+                                <span className="hidden md:inline text-github-text">@{user.username}</span>
+                                <button onClick={handleLogout} className="text-github-muted hover:text-white transition">Sair</button>
+                            </div>
+                        ) : (
+                            <button onClick={handleLogin} className="bg-github-green hover:bg-github-greenHover text-white px-4 py-1.5 rounded-md font-semibold transition text-sm">
+                                Entrar
+                            </button>
+                        )}
+                    </div>
+                </nav>
+            );
+
+            const Landing = () => (
+                <div className="max-w-4xl mx-auto mt-20 px-6 text-center">
+                    <h1 className="text-5xl md:text-6xl font-extrabold text-white mb-6 leading-tight">
+                        Onde desenvolvedores constroem o futuro. <br/>
+                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-green-600">Leve e Offline-first.</span>
+                    </h1>
+                    <p className="text-xl text-github-muted mb-10 max-w-2xl mx-auto">
+                        GitCha é a plataforma de hospedagem de código projetada para conexões lentas (3G). Sincronize quando tiver net, receba patrocínios via M-Pesa.
+                    </p>
+                    <button onClick={handleLogin} className="bg-github-green hover:bg-github-greenHover text-white px-8 py-4 rounded-lg font-bold text-lg transition shadow-lg shadow-green-900/20">
+                        Comece a programar grátis
+                    </button>
+                    
+                    <div className="mt-20 grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+                        <div className="bg-github-hover p-6 rounded-xl border border-github-border">
+                            <h3 className="text-white font-bold text-lg mb-2">⚡ Super Leve</h3>
+                            <p className="text-github-muted">Abre em conexões 3G e gasta menos dados móveis. Perfeito para celular.</p>
+                        </div>
+                        <div className="bg-github-hover p-6 rounded-xl border border-github-border">
+                            <h3 className="text-white font-bold text-lg mb-2">💸 Sponsors M-Pesa</h3>
+                            <p className="text-github-muted">Aceite doações no seu repositório direto na sua carteira móvel.</p>
+                        </div>
+                        <div className="bg-github-hover p-6 rounded-xl border border-github-border">
+                            <h3 className="text-white font-bold text-lg mb-2">🌍 Em Português</h3>
+                            <p className="text-github-muted">Interface, erros do git e documentação 100% nativa em PT-MZ.</p>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const Dashboard = () => (
+                <div className="max-w-6xl mx-auto mt-8 px-4 grid grid-cols-1 md:grid-cols-4 gap-8">
+                    <div className="md:col-span-1">
+                        <div className="bg-github-hover p-4 rounded-lg border border-github-border">
+                            <h2 className="text-white font-semibold mb-4 border-b border-github-border pb-2">Novo Repositório</h2>
+                            <form onSubmit={createRepo} className="flex flex-col gap-3">
+                                <div>
+                                    <label className="text-sm text-github-muted block mb-1">Nome do Repositório</label>
+                                    <input type="text" name="repoName" required className="w-full bg-github-bg border border-github-border rounded p-2 text-white text-sm focus:outline-none focus:border-blue-500" placeholder="ex: meu-projeto" />
+                                </div>
+                                <div>
+                                    <label className="text-sm text-github-muted block mb-1">Descrição (opcional)</label>
+                                    <input type="text" name="repoDesc" className="w-full bg-github-bg border border-github-border rounded p-2 text-white text-sm focus:outline-none focus:border-blue-500" />
+                                </div>
+                                <button type="submit" className="bg-github-green hover:bg-github-greenHover text-white py-1.5 px-3 rounded-md font-semibold text-sm mt-2 transition flex items-center justify-center">
+                                    <Icons.Plus /> Criar
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div className="md:col-span-3">
+                        <h2 className="text-white text-xl font-semibold mb-4">Seus Repositórios</h2>
+                        <div className="flex flex-col gap-4">
+                            {repos.map(repo => (
+                                <div key={repo.id} 
+                                     onClick={() => { setCurrentRepo(repo); setView('repo'); }}
+                                     className="bg-github-bg border border-github-border p-4 rounded-lg hover:bg-github-hover cursor-pointer transition">
+                                    <div className="flex items-center gap-2 mb-2">
+                                        <Icons.Code />
+                                        <h3 className="text-blue-400 font-semibold text-lg hover:underline">{repo.name}</h3>
+                                        <span className="border border-github-border text-github-muted text-xs px-2 py-0.5 rounded-full ml-2">Public</span>
+                                    </div>
+                                    <p className="text-github-muted text-sm mb-4">{repo.description}</p>
+                                    <div className="text-xs text-github-muted flex items-center gap-4">
+                                        <span>Última atualização: {repo.updatedAt}</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const RepoView = () => {
+                const [newFileName, setNewFileName] = useState('');
+                const [newFileContent, setNewFileContent] = useState('');
+                const [isCreating, setIsCreating] = useState(false);
+
+                if (!currentRepo) return null;
+
+                const handleCreateFile = (e) => {
+                    e.preventDefault();
+                    if(newFileName) {
+                        addFile(currentRepo.id, newFileName, newFileContent);
+                        setIsCreating(false);
+                        setNewFileName('');
+                        setNewFileContent('');
+                    }
+                }
+
+                return (
+                    <div className="max-w-6xl mx-auto mt-8 px-4">
+                        <div className="flex justify-between items-center mb-6">
+                            <div className="flex items-center gap-2">
+                                <span className="text-blue-400 font-semibold hover:underline cursor-pointer" onClick={() => setView('dashboard')}>{user.username}</span>
+                                <span className="text-github-muted">/</span>
+                                <span className="text-blue-400 font-semibold text-xl">{currentRepo.name}</span>
+                            </div>
+                            
+                            <button className="flex items-center gap-2 border border-github-border hover:border-mpesa-green hover:text-white text-github-muted px-3 py-1.5 rounded-md text-sm font-semibold transition group">
+                                <div className="w-2 h-2 rounded-full bg-mpesa-red group-hover:bg-mpesa-green"></div>
+                                Sponsor via M-Pesa
+                            </button>
+                        </div>
+
+                        <div className="border border-github-border rounded-lg overflow-hidden bg-github-bg">
+                            <div className="bg-github-hover p-4 border-b border-github-border flex justify-between items-center">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-xs text-white">D</div>
+                                    <span className="text-white text-sm font-semibold">{user.username}</span>
+                                    <span className="text-github-muted text-sm">Update inicial do projeto</span>
+                                </div>
+                                <button onClick={() => setIsCreating(!isCreating)} className="text-sm bg-github-border hover:bg-gray-600 text-white px-3 py-1 rounded">
+                                    + Adicionar Arquivo
+                                </button>
+                            </div>
+
+                            {isCreating && (
+                                <div className="p-4 bg-github-hover border-b border-github-border">
+                                    <form onSubmit={handleCreateFile}>
+                                        <input type="text" placeholder="Nome do arquivo (ex: script.js)" value={newFileName} onChange={e => setNewFileName(e.target.value)} required className="w-full bg-github-bg border border-github-border rounded p-2 text-white mb-2 text-sm focus:outline-none" />
+                                        <textarea placeholder="Escreva o código aqui..." value={newFileContent} onChange={e => setNewFileContent(e.target.value)} className="w-full h-32 bg-github-bg border border-github-border rounded p-2 text-white font-mono text-sm mb-2 focus:outline-none"></textarea>
+                                        <button type="submit" className="bg-github-green hover:bg-github-greenHover text-white px-3 py-1 rounded text-sm font-semibold">Salvar arquivo</button>
+                                    </form>
+                                </div>
+                            )}
+
+                            <div>
+                                {currentRepo.files.map((file, i) => (
+                                    <div key={i} className="flex items-center justify-between p-3 border-b border-github-border last:border-0 hover:bg-github-hover transition">
+                                        <div className="flex items-center w-1/3">
+                                            {file.type === 'folder' ? <Icons.Folder /> : <Icons.File />}
+                                            <span className="text-white text-sm">{file.name}</span>
+                                        </div>
+                                        <span className="text-github-muted text-sm flex-1 truncate ml-4">Adicionado {file.name}</span>
+                                        <span className="text-github-muted text-sm text-right w-24">Agora</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            return (
+                <div className="min-h-screen bg-github-bg font-sans">
+                    <Navbar />
+                    {view === 'landing' && <Landing />}
+                    {view === 'dashboard' && <Dashboard />}
+                    {view === 'repo' && <RepoView />}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
